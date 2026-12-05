@@ -681,7 +681,7 @@ export class Masmorra extends Encontro {
 
     // 2 heróis: um tanque e o Curandeiro.
     protected get regrasDeComposicao():RegrasDeComposicao {
-        return { quantidade: 2, papeis: { tanque: 1 }, classesObrigatorias: ['Curandeiro'] };
+        return { quantidade: 2, papeis: {}, classesObrigatorias: [] };
     }
 
     // Heróis contra o primeiro estágio.
