@@ -1,0 +1,278 @@
+@startuml Abismo de Eldrath
+' Diagrama de classes (src/). Cada pacote é um arquivo. Gere a imagem com PlantUML.
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+hide empty members
+
+package "personagens.ts" {
+  abstract class Jogador {
+    - _id : string
+    - _nome : string
+    - _vida : number
+    - _vidaMaxima : number
+    - _ataque : number
+    - _defesa : number
+    - _velocidade : number
+    + {abstract} tipo : string
+    + iniciativa(rodada) : number
+    + atacar(alvo, danoBase, contexto, opcoes) : number
+    + calcularDano(danoBase, alvo, contexto, habilidade) : number
+    + receberDano(dano, agressor, contexto, tipo) : number
+    + curar(alvo, valor, contexto) : number
+    + receberCura(valor, contexto) : number
+    + reducaoConcedidaAosAliados() : number
+    + podeReceber(efeito) : boolean
+    + estrategiaPropria() : EstrategiaCombate
+    + aoFimDoTurno(contexto)
+    + aoPerderTurnoPorAtordoamento(contexto)
+  }
+
+  abstract class Personagem {
+    - _classe : ClasseHeroi
+    - _nivel : number
+    + papel : Papel
+    + habilidades : Habilidade[]
+  }
+
+  class Guerreiro {
+    + receberDano() «Contra-ataque»
+  }
+  class Paladino {
+    + reducaoConcedidaAosAliados() «Baluarte»
+  }
+  class Curandeiro {
+    + curar() «Esperança»
+  }
+  class Mago {
+    + calcularDano() «Pavio Curto»
+  }
+  class Barbaro {
+    - _carga : number
+    + receberDano() «Dor é Poder»
+    + calcularDano() «Dor é Poder»
+  }
+  class Assassino {
+    + iniciativa() «Emboscada»
+    + calcularDano() «Pelas Costas»
+  }
+
+  abstract class Inimigo {
+    - _iniciativa : number
+    - _ameaca : TabelaAmeaca
+    + receberDano() «gera ameaça»
+    + perceberCura()
+    # criarEstrategia(ameaca) : EstrategiaCombate
+  }
+  class Esqueleto {
+    + receberDano() «Reagrupar»
+  }
+  class AranhaVenenosa {
+    # criarEstrategia() «menor vida»
+  }
+  class GolemDePedra {
+    + podeReceber() «imune a DoT»
+  }
+  abstract class Chefe {
+    - _golpeAnunciado : GolpeAnunciado
+    - _turnosImuneAoStun : number
+    + calcularDano() «Fase de Ira»
+    + escolherAlvoDoGolpe(contexto) : Jogador
+    + consumirGolpeAnunciado() : GolpeAnunciado
+  }
+  class GuardiaoCaido
+  class ChefeDaRaid
+
+  Jogador <|-- Personagem
+  Personagem <|-- Guerreiro
+  Personagem <|-- Paladino
+  Personagem <|-- Curandeiro
+  Personagem <|-- Mago
+  Personagem <|-- Barbaro
+  Personagem <|-- Assassino
+  Jogador <|-- Inimigo
+  Inimigo <|-- Esqueleto
+  Inimigo <|-- AranhaVenenosa
+  Inimigo <|-- GolemDePedra
+  Inimigo <|-- Chefe
+  Chefe <|-- GuardiaoCaido
+  Chefe <|-- ChefeDaRaid
+}
+
+package "habilidades.ts" {
+  abstract class Habilidade {
+    - _recargaAtual : number
+    + executar(usuario, alvo, contexto)
+    + sugerirAlvo(usuario, contexto) : SugestaoDeUso
+    # {abstract} efetuar(usuario, alvos, contexto)
+  }
+  class HabilidadeDeDano {
+    # danoBase(usuario) : number
+    # aplicarEfeitosNoAlvo(usuario, alvo, contexto)
+  }
+  class HabilidadeDeCura
+  class AtaqueBasico
+  class GolpeTelegrafado
+  Habilidade <|-- HabilidadeDeDano
+  Habilidade <|-- HabilidadeDeCura
+  HabilidadeDeDano <|-- AtaqueBasico
+  HabilidadeDeDano <|-- GolpeTelegrafado
+  note bottom of Habilidade
+    Uma subclasse por habilidade (pastas guerreiro/, mago/, inimigos/ ...),
+    herdando de Habilidade, HabilidadeDeDano, HabilidadeDeCura ou GolpeTelegrafado.
+  end note
+}
+
+package "efeitos.ts" {
+  abstract class Efeito {
+    - _duracao : number
+    - _aplicador : Jogador
+    + aoIniciarTurno(portador, contexto)
+    + aoExpirar(portador, contexto)
+    + reaplicar(novo)
+    + bonusDeAtaque() : number
+    + reducaoDeDano() : number
+    + modificadorDeCura() : number
+  }
+  abstract class EfeitoDeDanoContinuo {
+    + {abstract} danoPorTurno() : number
+  }
+  class GerenciadorDeEfeitos {
+    + aplicar(efeito, contexto) : boolean
+    + purificar() : NomeEfeito[]
+    + aoIniciarTurno(contexto)
+    + aoFinalizarTurno(contexto)
+  }
+  Efeito <|-- EfeitoDeDanoContinuo
+  EfeitoDeDanoContinuo <|-- Veneno
+  EfeitoDeDanoContinuo <|-- Queimadura
+  EfeitoDeDanoContinuo <|-- Sangramento
+  Efeito <|-- Atordoamento
+  Efeito <|-- Provocacao
+  Efeito <|-- ReducaoDeDano
+  Efeito <|-- EfeitoIntocavel
+  Efeito <|-- EfeitoFrenesi
+  Efeito <|-- Esquiva
+  Efeito <|-- EfeitoMarcaDaCinza
+  GerenciadorDeEfeitos o-- "*" Efeito
+}
+
+package "cenarios.ts" {
+  abstract class Cenario {
+    + ajustarDuracao(efeito, turnos) : number
+    + ajustarDano(atacante, dano) : number
+    + ajustarIniciativa(combatente, iniciativa, rodada) : number
+    + aoIniciarRodada(combatentes, contexto)
+    + avisoAtual(rodada) : string
+  }
+  abstract class CenarioTematico {
+    + ajustarDuracao() «efeito prolongado»
+    + ajustarDano() «classe favorecida»
+  }
+  class CovilDeBrasas {
+    + aoIniciarRodada() «erupção»
+  }
+  class CriptaSombria {
+    + ajustarIniciativa() «escuridão»
+  }
+  Cenario <|-- ArenaNeutra
+  Cenario <|-- CenarioTematico
+  CenarioTematico <|-- CriptaSombria
+  CenarioTematico <|-- CovilDeBrasas
+}
+
+package "ia.ts" {
+  interface EstrategiaCombate {
+    + decidir(ator, contexto) : Acao
+  }
+  class TabelaAmeaca
+  class EstrategiaPorAmeaca
+  class EstrategiaMenorVida
+  class EstrategiaChefe
+  class EstrategiaHeroiIniciante
+  class EstrategiaHeroiAtenta
+  EstrategiaCombate <|.. EstrategiaPorAmeaca
+  EstrategiaPorAmeaca <|-- EstrategiaMenorVida
+  EstrategiaPorAmeaca <|-- EstrategiaChefe
+  EstrategiaCombate <|.. EstrategiaHeroiIniciante
+  EstrategiaHeroiIniciante <|-- EstrategiaHeroiAtenta
+  EstrategiaPorAmeaca --> TabelaAmeaca
+}
+
+package "batalha.ts (turnos)" {
+  interface ContextoDeCombate
+  class MotorDeTurnos {
+    + iniciar()
+    + executarAcao(acao)
+    + avancarTurnoIA()
+  }
+  class Equipe
+  class RegistroDeCombate {
+    + registrar(tipo, mensagem)
+    + assinar(ouvinte)
+  }
+  ContextoDeCombate <|.. MotorDeTurnos
+  MotorDeTurnos o-- "2" Equipe
+  MotorDeTurnos --> RegistroDeCombate
+  MotorDeTurnos --> Cenario
+}
+
+package "batalha.ts (modos)" {
+  abstract class ModoBatalha {
+    + iniciar()
+    + condicaoDeVitoria(a, b) : ResultadoLuta
+    # {abstract} validarParticipantes()
+    # {abstract} montarPrimeiraLuta()
+  }
+  class Duelo
+  abstract class Encontro
+  class Raid
+  class Masmorra
+  class BatalhaAutomatica {
+    + executar() : ModoBatalha
+    + simular(partidas) : RelatorioDeSimulacao
+  }
+  ModoBatalha <|-- Duelo
+  ModoBatalha <|-- Encontro
+  Encontro <|-- Raid
+  Encontro <|-- Masmorra
+  ModoBatalha --> MotorDeTurnos
+  BatalhaAutomatica ..> ModoBatalha
+}
+
+package "jogo.ts (contas)" {
+  class Conta
+  interface RepositorioDeContas
+  class RepositorioLocalStorage
+  class RepositorioEmMemoria
+  class FabricaDePersonagens
+  class Progressao
+  RepositorioDeContas <|.. RepositorioLocalStorage
+  RepositorioDeContas <|.. RepositorioEmMemoria
+  Conta ..> Progressao
+}
+
+class Jogo <<fachada>> {
+  + criarConta(id)
+  + cadastrarPersonagem(idConta, classe, nome)
+  + iniciarDuelo(...)
+  + iniciarRaid(...)
+  + iniciarMasmorra(...)
+  + acoesDisponiveis() : AcaoParaTela[]
+  + executarAcao(nomeHabilidade, idAlvo)
+  + avancarTurnoIA()
+  + aoRegistrarEvento(ouvinte)
+}
+class ConversorParaTela
+
+Jogo --> RepositorioDeContas
+Jogo --> ModoBatalha
+Jogo ..> ConversorParaTela
+Jogo ..> FabricaDePersonagens
+
+Jogador *-- GerenciadorDeEfeitos
+Jogador o-- "*" Habilidade
+Jogador ..> ContextoDeCombate
+Habilidade ..> ContextoDeCombate
+Inimigo --> EstrategiaCombate
+Equipe --> EstrategiaCombate
+@enduml
