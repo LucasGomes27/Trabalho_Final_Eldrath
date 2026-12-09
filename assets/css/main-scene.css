@@ -1,0 +1,142 @@
+:root {
+      --title-glow-alpha: 0.32;
+      --title-glow-size: 16px;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #05030a;
+      font-family: "Press Start 2P", monospace;
+    }
+
+    #dungeonCanvas {
+      image-rendering: -moz-crisp-edges;
+      image-rendering: -webkit-crisp-edges;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .retro-title-line {
+      color: #ffd447;
+      background: linear-gradient(180deg, #fff28c 0%, #ffc82e 38%, #f07b16 74%, #a8330d 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: 2px #140812;
+      paint-order: stroke fill;
+      filter:
+        drop-shadow(0px 4px 0px #0d0510)
+        drop-shadow(0px 7px 0px rgba(0, 0, 0, 0.9))
+        drop-shadow(0px 0px var(--title-glow-size) rgba(255, 165, 36, var(--title-glow-alpha)));
+      letter-spacing: 0.08em;
+      line-height: 1.25;
+      transition: filter 0.1s linear;
+    }
+
+    @media (min-width: 640px) {
+      .retro-title-line {
+        -webkit-text-stroke: 3px #140812;
+      }
+    }
+
+    .pixel-btn {
+      position: relative;
+      background: linear-gradient(180deg, #745540 0%, #5e4332 68%, #473225 100%);
+      border: 4px solid #160e12;
+      border-radius: 6px;
+      box-shadow:
+        inset 0 3px 0 #8c6a52,
+        inset 0 -4px 0 #38261b,
+        0 6px 0 #0c070e,
+        0 10px 18px rgba(0, 0, 0, 0.78);
+      color: #f4f1ea;
+      text-shadow: 2px 2px 0 #180f12, -1px -1px 0 #180f12;
+      transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), filter 0.15s ease, box-shadow 0.12s ease;
+      cursor: pointer;
+    }
+
+    .pixel-btn:hover {
+      filter: brightness(1.16) contrast(1.04);
+      transform: translateY(-2px) scale(1.03);
+      box-shadow:
+        inset 0 3px 0 #a88267,
+        inset 0 -4px 0 #38261b,
+        0 8px 0 #0c070e,
+        0 0 18px rgba(255, 138, 43, 0.45);
+    }
+
+    .pixel-btn:active {
+      transform: translateY(3px) scale(0.98);
+      box-shadow:
+        inset 0 2px 0 #473225,
+        0 2px 0 #0c070e,
+        0 4px 10px rgba(0, 0, 0, 0.8);
+    }
+
+    .pixel-modal {
+      background: linear-gradient(180deg, #21192e 0%, #150f20 100%);
+      border: 4px solid #09060e;
+      border-radius: 8px;
+      box-shadow:
+        inset 0 3px 0 #372a4d,
+        inset 0 -4px 0 #0e0a16,
+        0 14px 36px rgba(0, 0, 0, 0.94);
+    }
+
+    .crt-scanlines {
+      background: linear-gradient(
+        rgba(18, 16, 16, 0) 50%,
+        rgba(0, 0, 0, 0.26) 50%
+      );
+      background-size: 100% 4px;
+    }
+
+    .vignette-dark {
+      background: radial-gradient(
+        circle at 50% 48%,
+        rgba(4, 2, 10, 0.08) 32%,
+        rgba(2, 1, 6, 0.82) 76%,
+        rgba(0, 0, 2, 0.98) 100%
+      );
+    }
+
+    input[type="range"].pixel-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 12px;
+      background: #0d0914;
+      border: 2px solid #3f3159;
+      border-radius: 3px;
+      outline: none;
+    }
+
+    input[type="range"].pixel-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 22px;
+      background: #c7b446;
+      border: 2px solid #120c18;
+      border-radius: 2px;
+      cursor: pointer;
+    }
+
+    @keyframes titleFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+
+    .animate-title-float {
+      animation: titleFloat 3.6s ease-in-out infinite;
+    }

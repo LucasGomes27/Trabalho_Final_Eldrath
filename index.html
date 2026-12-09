@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ABISMO DE ELDRATH</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="assets/css/main-scene.css">
+  <link rel="stylesheet" href="assets/css/navigation.css">
+</head>
+<body class="flex items-center justify-center bg-[#040208]">
+
+  <main id="gameViewport" class="relative w-full h-full flex items-center justify-center overflow-hidden">
+    <div id="sceneFrame" class="relative w-full h-full max-w-[177.78vh] max-h-[56.25vw] shadow-[0_0_70px_rgba(0,0,0,0.98)] overflow-hidden">
+
+      <!-- Canvas Pixel Art 16-bit (Corredor das Catacumbas com Monstros) -->
+      <canvas id="dungeonCanvas" width="440" height="248" class="w-full h-full block"></canvas>
+
+      <!-- Escuridão atmosférica + scanlines retrô -->
+      <div id="vignetteOverlay" class="vignette-dark pointer-events-none absolute inset-0 z-10 transition-all duration-300"></div>
+      <div class="crt-scanlines pointer-events-none absolute inset-0 z-10 opacity-45"></div>
+
+      <!-- Barra inferior direita de Áudio Ambiente (conforme referência visual) -->
+      <div class="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 z-30 flex items-center gap-2">
+        <button
+          id="btnQuickMute"
+          type="button"
+          title="Alternar Som Ambiente"
+          class="pixel-btn px-2.5 py-2 text-[9px] sm:text-[10px] flex items-center gap-1.5 opacity-90 hover:opacity-100"
+        >
+          <span id="audioStatusIcon">🔇</span>
+          <span id="audioStatusText" class="hidden sm:inline">AMBIENTE: OFF</span>
+        </button>
+      </div>
+
+      <!-- Camada Principal de UI -->
+      <div
+        id="mainMenuUI"
+        class="absolute inset-0 z-20 flex flex-col items-center justify-between pt-[3.2%] pb-[2.8%] sm:pt-[3%] sm:pb-[2.5%] px-4 transition-opacity duration-500 pointer-events-none"
+      >
+        <!-- TÍTULO DO JOGO (NO TOPO, SEM COBRIR OS CHIFRES DO DRAGÃO) -->
+        <header class="w-full flex flex-col items-center justify-center text-center animate-title-float pointer-events-auto">
+          <h1
+            id="gameTitleContainer"
+            aria-label="DUNGEON GAME"
+            class="flex flex-col items-center justify-center select-none"
+          ></h1>
+        </header>
+
+        <!-- BOTÕES CENTRAIS (POSICIONADOS NA BASE, SEM SOBREPOR O DRAGÃO) -->
+        <nav
+          aria-label="Menu Principal"
+          class="flex flex-col items-center justify-center gap-1.5 sm:gap-2 w-full max-w-[230px] sm:max-w-[260px] pointer-events-auto"
+        >
+          <button
+            id="btnPlay"
+            type="button"
+            class="pixel-btn w-[66%] sm:w-[70%] py-1.5 sm:py-2.5 text-xs sm:text-base md:text-lg tracking-widest uppercase"
+          >
+            PLAY
+          </button>
+
+          <button
+            id="btnExit"
+            type="button"
+            class="pixel-btn w-[66%] sm:w-[70%] py-1.5 sm:py-2.5 text-xs sm:text-base md:text-lg tracking-widest uppercase"
+          >
+            EXIT
+          </button>
+
+          <div class="w-[66%] sm:w-[70%] flex justify-start pt-0.5">
+            <button
+              id="btnSettings"
+              type="button"
+              aria-label="Configurações"
+              title="Configurações"
+              class="pixel-btn p-1.5 sm:p-2 flex items-center justify-center"
+            >
+              <svg
+                class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#f4f1ea] drop-shadow-[2px_2px_0_#180f12]"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                shape-rendering="crispEdges"
+              >
+                <path d="M6 1h4v2h1v1h2v2h2v4h-2v2h-2v1h-1v2H6v-2H5v-1H3v-2H1V6h2V4h2V3h1V1zm1 5v4h2V6H7z" />
+              </svg>
+            </button>
+          </div>
+        </nav>
+      </div>
+
+      <!-- TELA DE TRANSIÇÃO DO BOTÃO PLAY -->
+      <div
+        id="playTransitionScreen"
+        class="hidden opacity-0 absolute inset-0 z-30 bg-[#05030a]/95 flex flex-col items-center justify-center p-6 text-center transition-opacity duration-500"
+      >
+        <div class="pixel-modal p-6 sm:p-8 max-w-md w-full flex flex-col items-center gap-5">
+          <div class="text-[#cbc048] text-xs sm:text-sm tracking-wider animate-pulse">
+            ENTRANDO NO COVIL DO DRAGÃO...
+          </div>
+          <div class="w-full h-5 bg-[#0b0712] border-2 border-[#3f3159] p-0.5 rounded">
+            <div id="loadingBarFill" class="h-full bg-gradient-to-r from-[#8f2e14] via-[#d96b27] to-[#cbc048] w-0 transition-all duration-1000"></div>
+          </div>
+          <p class="text-[9px] sm:text-[10px] text-[#a79ec0] leading-relaxed">
+            Fase 1 em desenvolvimento. A próxima tela será conectada aqui na próxima etapa do projeto.
+          </p>
+          <button id="btnBackFromPlay" type="button" class="pixel-btn px-5 py-2.5 text-[10px] sm:text-xs mt-1">
+            VOLTAR AO INÍCIO
+          </button>
+        </div>
+      </div>
+
+      <!-- MODAL DE CONFIRMAÇÃO DE SAÍDA (EXIT) -->
+      <div
+        id="exitModal"
+        class="hidden absolute inset-0 z-40 bg-black/80 flex items-center justify-center p-4"
+      >
+        <div class="pixel-modal p-5 sm:p-7 max-w-sm w-full flex flex-col items-center text-center gap-4">
+          <h2 class="text-[#cbc048] text-xs sm:text-sm tracking-wider">ABANDONAR A MASMORRA?</h2>
+          <p id="exitModalText" class="text-[9px] sm:text-[10px] text-[#b9b1cf] leading-relaxed">
+            Deseja realmente encerrar a sessão e sair do jogo?
+          </p>
+          <div id="exitBrowserNotice" class="hidden text-[8px] sm:text-[9px] text-[#ff9d42] bg-[#1b1021] border border-[#523047] p-2.5 rounded leading-relaxed">
+            Por segurança, navegadores bloqueiam o fechamento automático desta aba. Você pode fechar a janela do navegador manualmente.
+          </div>
+          <div class="flex items-center justify-center gap-3 w-full pt-1">
+            <button id="btnConfirmExit" type="button" class="pixel-btn flex-1 py-2.5 text-[10px] sm:text-xs">
+              SAIR
+            </button>
+            <button id="btnCancelExit" type="button" class="pixel-btn flex-1 py-2.5 text-[10px] sm:text-xs">
+              FICAR
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL DE CONFIGURAÇÕES -->
+      <div
+        id="settingsModal"
+        class="hidden absolute inset-0 z-40 bg-black/80 flex items-center justify-center p-4"
+      >
+        <div class="pixel-modal p-5 sm:p-7 max-w-md w-full flex flex-col gap-4">
+          <div class="flex items-center justify-between border-b-2 border-[#2c2140] pb-3">
+            <h2 class="text-[#cbc048] text-xs sm:text-sm tracking-wider">CONFIGURAÇÕES</h2>
+            <button id="btnCloseSettings" type="button" class="pixel-btn px-2.5 py-1 text-[10px]">X</button>
+          </div>
+
+          <div class="flex flex-col gap-3.5 text-[9px] sm:text-[10px] text-[#d5cee8]">
+            <div class="flex flex-col gap-1.5">
+              <div class="flex justify-between">
+                <span>SOM AMBIENTE</span>
+                <span id="ambientVolLabel" class="text-[#cbc048]">60%</span>
+              </div>
+              <input id="ambientVolSlider" type="range" min="0" max="100" value="60" class="pixel-slider w-full" />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex justify-between">
+                <span>TRILHA SONORA</span>
+                <span id="musicVolLabel" class="text-[#cbc048]">50%</span>
+              </div>
+              <div class="flex items-center gap-3">
+                <input id="musicVolSlider" type="range" min="0" max="100" value="50" aria-label="Volume da música" class="pixel-slider w-full" />
+                <button id="musicMuteToggle" type="button" aria-pressed="false" class="pixel-btn shrink-0 px-2.5 py-1 text-[8px]">MÚSICA ON</button>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex justify-between">
+                <span>EFEITOS SONOROS</span>
+                <span id="sfxVolLabel" class="text-[#cbc048]">75%</span>
+              </div>
+              <input id="sfxVolSlider" type="range" min="0" max="100" value="75" class="pixel-slider w-full" />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex justify-between">
+                <span>ESCURIDÃO DA MASMORRA</span>
+                <span id="darknessLabel" class="text-[#cbc048]">ULTRA DARK</span>
+              </div>
+              <input id="darknessSlider" type="range" min="0" max="2" value="2" class="pixel-slider w-full" />
+            </div>
+
+            <div class="flex flex-col gap-1.5">
+              <div class="flex justify-between">
+                <span>PARTÍCULAS E FAÍSCAS</span>
+                <span id="fxIntensityLabel" class="text-[#cbc048]">ALTO</span>
+              </div>
+              <input id="fxIntensitySlider" type="range" min="0" max="2" value="2" class="pixel-slider w-full" />
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-3 pt-2 border-t-2 border-[#2c2140]">
+            <button id="btnResetSettings" type="button" class="pixel-btn px-3 py-2 text-[9px]">PADRÃO</button>
+            <button id="btnSaveSettings" type="button" class="pixel-btn px-4 py-2 text-[9px] sm:text-[10px]">APLICAR</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+
+  <script src="assets/js/game.js"></script>
+</body>
+</html>
